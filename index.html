@@ -44,7 +44,12 @@ const tk=n=>"৳ "+n.toLocaleString("bn-BD");
 const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 const fail=e=>alert("হয়নি: "+(e.code||e.message));
 const button=(x,fn,c)=>{const b=el("button",x,c);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){fail(e)}b.disabled=false};return b};
-const change=fn=>F.runTransaction(db,async t=>{const r=F.doc(db,"books",user.uid),d=await t.get(r),x=d.exists()?d.data():blank();fn(x);t.set(r,x)});
+const KEY="hisab-guest";
+const local=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const change=async fn=>{if(!user){const x=local()||blank();fn(x);localStorage.setItem(KEY,JSON.stringify(x));S=x;draw();return}
+await F.runTransaction(db,async t=>{const r=F.doc(db,"books",user.uid),d=await t.get(r),x=d.exists()?d.data():blank();fn(x);t.set(r,x)})};
+const login=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider());
+const backup=()=>[el("div","Gmail দিয়ে লগইন করলে ডাটা ব্যাকআপ থাকবে। লগইন না করলে হিসাব শুধু এই ফোনে থাকবে, ব্রাউজারের ডাটা মুছলে হারিয়ে যাবে।","note"),button("Gmail দিয়ে লগইন",login)];
 const sum=l=>l.reduce((s,a)=>s+a.bal,0);
 function tile(href,icon,title,value,c){const a=el("a","","tile"+(c?" "+c:""));a.href=href;if(icon)a.append(el("i",icon));a.append(el("b",title),el("span",value));return a}
 function ledger(a,find){
@@ -64,8 +69,7 @@ const c=el("div","","row total");c.append(el("span",label),el("b",tk(Math.round(
 function draw(){
 m.textContent="";
 if(user===undefined){m.textContent="লোড হচ্ছে…";return}
-if(!user){m.append(el("div","আপনার Gmail দিয়ে লগইন করুন। প্রত্যেকের হিসাব আলাদা থাকে।","row"),button("Gmail দিয়ে লগইন",()=>A.signInWithPopup(auth,new A.GoogleAuthProvider())));return}
-if(err||!S){m.append(el("div",err||"লোড হচ্ছে…","row"),button("লগআউট",()=>A.signOut(auth)));return}
+if(!S||(user&&err)){m.append(el("div",err||"লোড হচ্ছে…","row"),...(user?[button("লগআউট",()=>A.signOut(auth))]:[]));return}
 const h=location.hash.slice(1),g=el("div","","grid");
 const all=[["এজেন্ট",S.agent],...S.nums.map(n=>["পার্সোনাল "+n.name,n]),...S.shops.map(n=>["পেমেন্ট "+(n.biz||"")+" "+n.name,n])];
 const total=tk(all.reduce((s,a)=>s+a[1].bal,0));
@@ -82,13 +86,16 @@ if(!a){location.hash=to;return}
 ledger(a,x=>x[key].find(n=>n.id===id));
 let sure=false;const d=button("🗑 এই নাম্বার কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x[key]=x[key].filter(n=>n.id!==id)});location.hash=to},"out");m.append(d)}
 else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+" · লাভ "+tk(a.profit),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
-else if(h==="data")m.append(el("h2","ডেটা"),el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth)));
+else if(h==="data")m.append(el("h2","ডেটা"),...(user?[el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth))]:backup()));
 else{const hd=el("div","","head");hd.append(el("h2","প্রধান মেনু"),el("span","আপনার হিসাব"));
 for(const [u,i,t,v] of [["#personal","👤","পার্সোনাল","হিসাব দেখুন →"],["#merchant","💳","পেমেন্ট","হিসাব দেখুন →"],["#agent","🏪","এজেন্ট","হিসাব দেখুন →"],["#full","📊","ড্যাশবোর্ড","সার্বিক রিপোর্ট →"]])g.append(tile(u,i,t,v));
 const c=el("div","","row total");c.append(el("span","সব বিভাগের মোট ব্যালেন্স"),el("b",show?total:"৳ ••••••"),el("span","মোট "+(S.nums.length+S.shops.length).toLocaleString("bn-BD")+"টি নম্বর"),button(show?"🙈 লুকান":"👁 দেখুন",()=>{show=!show;draw()}));
-m.append(hd,g,c,el("div","লেনদেন হাতে লিখে যোগ করতে হবে; বিকাশের সঙ্গে স্বয়ংক্রিয় সংযোগ নেই। পিন বা ওটিপি কখনো লিখবেন না।","note"));return}
+m.append(hd,g,c,el("div","লেনদেন হাতে লিখে যোগ করতে হবে; বিকাশের সঙ্গে স্বয়ংক্রিয় সংযোগ নেই। পিন বা ওটিপি কখনো লিখবেন না।","note"),...(user?[]:backup()));return}
 const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"?"#merchant":"#";m.append(back)}
 onhashchange=()=>{draw();scrollTo(0,0)};draw();
 A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;
-if(u)stop=F.onSnapshot(F.doc(db,"books",u.uid),d=>{S=d.exists()?d.data():blank();draw()},e=>{err="হিসাব খোলা যাচ্ছে না ("+e.code+")";draw()});draw()});
+if(!u){S=local()||blank();draw();return}
+const saved=local();
+if(saved)F.runTransaction(db,async t=>{const r=F.doc(db,"books",u.uid),d=await t.get(r);if(d.exists())return false;t.set(r,saved);return true}).then(ok=>{if(ok)localStorage.removeItem(KEY)}).catch(fail);
+stop=F.onSnapshot(F.doc(db,"books",u.uid),d=>{S=d.exists()?d.data():blank();draw()},e=>{err="হিসাব খোলা যাচ্ছে না ("+e.code+")";draw()});draw()});
 </script></body></html>
