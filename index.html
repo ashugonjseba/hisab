@@ -30,6 +30,7 @@ button{background:#07806a;color:#fff;font-weight:700}
 h2{font-size:1.25rem;margin-bottom:6px}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;padding:14px 18px;border-radius:0 0 20px 20px}
 .small{display:block;text-align:center;font-size:.8rem;margin:4px 0 14px}
+.limit{width:100%;margin-top:8px;text-align:center}.track{height:9px;border-radius:9px;background:#8886;overflow:hidden}.track div{height:100%;background:#ffc928}.limit small{font-size:.75rem}
 </style></head><body>
 <header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
@@ -60,14 +61,23 @@ const save=sign=>{const n=Number(amt.value)||0,p=Number(pro.value)||0;if(n<0||p<
 const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
 return change(x=>{const t=find(x);if(!t)return;t.bal=Math.round((t.bal+sign*n)*100)/100;t.profit=Math.round((t.profit+p)*100)/100;
 if(p){const k=iso(new Date());t.days=t.days||{};t.days[k]=Math.round(((t.days[k]||0)+p)*100)/100;Object.keys(t.days).sort().slice(0,-62).forEach(o=>delete t.days[o])}
+if(sign<0){const v=Math.round((used(t)+n)*100)/100;t.out={[month()]:v}}
 t.log.unshift(date+" · "+(sign>0?"+ ":"− ")+tk(n)+(p?" · লাভ "+tk(p):""));t.log.length=Math.min(t.log.length,300)})};
 const two=el("div","","two");two.append(button("+ টাকা অ্যাড",()=>save(1)),button("− টাকা মাইনাস",()=>save(-1),"out"));
-m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · মোট লাভ: "+tk(a.profit),"row"),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
+m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · মোট লাভ: "+tk(a.profit),"row"),...(S.nums.includes(a)?[limit(a)]:[]),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
 const iso=d=>d.toLocaleDateString("en-CA");
 function profits(list){const n=new Date(),w=new Date(n);w.setDate(n.getDate()-(n.getDay()+1)%7);
 return [["আজকের লাভ",iso(n)],["এই সপ্তাহের লাভ (শনিবার থেকে)",iso(w)],["এই মাসের লাভ (১ তারিখ থেকে)",iso(n).slice(0,8)+"01"]].map(([label,from])=>{
 const v=list.reduce((s,[,a])=>s+Object.entries(a.days||{}).reduce((x,[k,p])=>k>=from?x+p:x,0),0);
 const c=el("div","","row total");c.append(el("span",label),el("b",tk(Math.round(v*100)/100)));return c})}
+const LIMIT=300000;
+const month=()=>iso(new Date()).slice(0,7);
+const en=t=>Number(t.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/,/g,""))||0;
+function used(a){const saved=(a.out||{})[month()];if(saved!==undefined)return saved;
+const n=new Date(),mo=n.toLocaleDateString("bn-BD",{month:"long"}),yr=n.toLocaleDateString("bn-BD",{year:"numeric"});
+return a.log.reduce((s,t)=>{const [date,amt]=t.split(" · ");return date.includes(mo)&&date.includes(yr)&&amt&&amt.startsWith("−")?s+en(amt.replace(/[^০-৯0-9.,]/g,"")):s},0)}
+function limit(a){const left=Math.max(0,LIMIT-used(a)),box=el("div","","limit"),track=el("div","","track"),fill=el("div");
+fill.style.width=left/LIMIT*100+"%";track.append(fill);box.append(track,el("small","লিমিট বাকি "+tk(left)));return box}
 function draw(){
 m.textContent="";
 if(user===undefined){m.textContent="লোড হচ্ছে…";return}
@@ -78,7 +88,7 @@ const total=tk(all.reduce((s,a)=>s+a[1].bal,0));
 if(h==="agent")ledger(S.agent,x=>x.agent);
 else if(h==="personal"||h==="merchant"){
 const per=h==="personal",key=per?"nums":"shops",l=S[key];
-l.map((n,i)=>[n,i]).sort((a,b)=>b[0].bal-a[0].bal).forEach(([n,i])=>{const t=tile("#"+(per?"n":"r")+n.id,"",n.name,tk(n.bal),"num");if(n.biz)t.prepend(el("div",n.biz));t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));g.append(t)});
+l.map((n,i)=>[n,i]).sort((a,b)=>b[0].bal-a[0].bal).forEach(([n,i])=>{const t=tile("#"+(per?"n":"r")+n.id,"",n.name,tk(n.bal),"num");if(n.biz)t.prepend(el("div",n.biz));t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));if(per)t.append(limit(n));g.append(t)});
 const z=el("input"),v=el("input");z.placeholder="ব্যবসার নাম";v.type="tel";v.placeholder="নতুন নাম্বার";z.maxLength=40;v.maxLength=20;
 m.append(el("h2",(per?"পার্সোনাল: ":"পেমেন্ট: ")+tk(sum(l))),g,...(per?[]:[z]),v,button("+ নাম্বার অ্যাড করুন",()=>{const name=v.value.trim(),biz=per?"":z.value.trim();if(!name)return;
 return change(x=>x[key].push({id:Date.now().toString(36),name,biz,bal:0,profit:0,log:[]}))}))}
