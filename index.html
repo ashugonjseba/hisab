@@ -28,8 +28,10 @@ button{background:#07806a;color:#fff;font-weight:700}
 .two{display:flex;gap:8px}.out{background:#a8342a}
 .back{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:#17232e;color:#fff;text-align:center;padding:12px;border-radius:12px;font-weight:700;text-decoration:none}
 h2{font-size:1.25rem;margin-bottom:6px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;padding:14px 18px;border-radius:0 0 20px 20px}
+.small{display:block;text-align:center;font-size:.8rem;margin:4px 0 14px}
 </style></head><body>
-<header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong><small>নিজের লেনদেন ও লাভ-ক্ষতির হিসাব রাখুন</small></div><a href="#data">ডেটা</a></header>
+<header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
 <script type="module">
 const V="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
@@ -49,7 +51,7 @@ const local=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){retur
 const change=async fn=>{if(!user){const x=local()||blank();fn(x);localStorage.setItem(KEY,JSON.stringify(x));S=x;draw();return}
 await F.runTransaction(db,async t=>{const r=F.doc(db,"books",user.uid),d=await t.get(r),x=d.exists()?d.data():blank();fn(x);t.set(r,x)})};
 const login=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider());
-const backup=()=>[el("div","Gmail দিয়ে লগইন করলে ডাটা ব্যাকআপ থাকবে। লগইন না করলে হিসাব শুধু এই ফোনে থাকবে, ব্রাউজারের ডাটা মুছলে হারিয়ে যাবে।","note"),button("Gmail দিয়ে লগইন",login)];
+const backup=()=>[button("Gmail দিয়ে লগইন",login),el("small","Gmail দিয়ে লগইন করলে ডাটা ব্যাকআপ থাকবে।","small")];
 const sum=l=>l.reduce((s,a)=>s+a.bal,0);
 function tile(href,icon,title,value,c){const a=el("a","","tile"+(c?" "+c:""));a.href=href;if(icon)a.append(el("i",icon));a.append(el("b",title),el("span",value));return a}
 function ledger(a,find){
@@ -90,7 +92,7 @@ else if(h==="data")m.append(el("h2","ডেটা"),...(user?[el("div","লগ�
 else{const hd=el("div","","head");hd.append(el("h2","প্রধান মেনু"),el("span","আপনার হিসাব"));
 for(const [u,i,t,v] of [["#personal","👤","পার্সোনাল","হিসাব দেখুন →"],["#merchant","💳","পেমেন্ট","হিসাব দেখুন →"],["#agent","🏪","এজেন্ট","হিসাব দেখুন →"],["#full","📊","ড্যাশবোর্ড","সার্বিক রিপোর্ট →"]])g.append(tile(u,i,t,v));
 const c=el("div","","row total");c.append(el("span","সব বিভাগের মোট ব্যালেন্স"),el("b",show?total:"৳ ••••••"),el("span","মোট "+(S.nums.length+S.shops.length).toLocaleString("bn-BD")+"টি নম্বর"),button(show?"🙈 লুকান":"👁 দেখুন",()=>{show=!show;draw()}));
-m.append(hd,g,c,el("div","লেনদেন হাতে লিখে যোগ করতে হবে; বিকাশের সঙ্গে স্বয়ংক্রিয় সংযোগ নেই। পিন বা ওটিপি কখনো লিখবেন না।","note"),...(user?[]:backup()));return}
+m.append(...(user?[]:backup()),hd,g,c);return}
 const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"?"#merchant":"#";m.append(back)}
 onhashchange=()=>{draw();scrollTo(0,0)};draw();
 A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;
