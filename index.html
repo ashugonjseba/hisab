@@ -52,9 +52,15 @@ const amt=el("input"),pro=el("input");amt.type=pro.type="number";amt.inputMode=p
 const save=sign=>{const n=Number(amt.value)||0,p=Number(pro.value)||0;if(n<0||p<0||!(n||p)){alert("সঠিক পরিমাণ লিখুন");return}
 const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
 return change(x=>{const t=find(x);if(!t)return;t.bal=Math.round((t.bal+sign*n)*100)/100;t.profit=Math.round((t.profit+p)*100)/100;
+if(p){const k=iso(new Date());t.days=t.days||{};t.days[k]=Math.round(((t.days[k]||0)+p)*100)/100;Object.keys(t.days).sort().slice(0,-62).forEach(o=>delete t.days[o])}
 t.log.unshift(date+" · "+(sign>0?"+ ":"− ")+tk(n)+(p?" · লাভ "+tk(p):""));t.log.length=Math.min(t.log.length,300)})};
 const two=el("div","","two");two.append(button("+ টাকা অ্যাড",()=>save(1)),button("− টাকা মাইনাস",()=>save(-1),"out"));
 m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · মোট লাভ: "+tk(a.profit),"row"),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
+const iso=d=>d.toLocaleDateString("en-CA");
+function profits(list){const n=new Date(),w=new Date(n);w.setDate(n.getDate()-(n.getDay()+1)%7);
+return [["আজকের লাভ",iso(n)],["এই সপ্তাহের লাভ (শনিবার থেকে)",iso(w)],["এই মাসের লাভ (১ তারিখ থেকে)",iso(n).slice(0,8)+"01"]].map(([label,from])=>{
+const v=list.reduce((s,[,a])=>s+Object.entries(a.days||{}).reduce((x,[k,p])=>k>=from?x+p:x,0),0);
+const c=el("div","","row total");c.append(el("span",label),el("b",tk(Math.round(v*100)/100)));return c})}
 function draw(){
 m.textContent="";
 if(user===undefined){m.textContent="লোড হচ্ছে…";return}
@@ -75,7 +81,7 @@ const key=h[0]==="n"?"nums":"shops",id=h.slice(1),a=S[key].find(n=>n.id===id),to
 if(!a){location.hash=to;return}
 ledger(a,x=>x[key].find(n=>n.id===id));
 let sure=false;const d=button("🗑 এই নাম্বার কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x[key]=x[key].filter(n=>n.id!==id)});location.hash=to},"out");m.append(d)}
-else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+" · লাভ "+tk(a.profit),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
+else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+" · লাভ "+tk(a.profit),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
 else if(h==="data")m.append(el("h2","ডেটা"),el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth)));
 else{const hd=el("div","","head");hd.append(el("h2","প্রধান মেনু"),el("span","আপনার হিসাব"));
 for(const [u,i,t,v] of [["#personal","👤","পার্সোনাল","হিসাব দেখুন →"],["#merchant","💳","পেমেন্ট","হিসাব দেখুন →"],["#agent","🏪","এজেন্ট","হিসাব দেখুন →"],["#full","📊","ড্যাশবোর্ড","সার্বিক রিপোর্ট →"]])g.append(tile(u,i,t,v));
