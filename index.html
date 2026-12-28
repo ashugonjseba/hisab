@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>বিকাশ হিসাব ম্যানেজমেন্ট</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="hisab-192.png">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#f1f6f8;--card:#fff;--line:#d5e0e5;--ink:#17232e;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 sans-serif}
+header{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#075f57,#0f9373);color:#fff;padding:22px 18px 30px;border-radius:0 0 28px 28px}
+header div{flex:1}header strong{display:block;font-size:1.4rem;font-weight:900}header small{font-size:.85rem}
+header a{color:#fff;text-decoration:none;border:1px solid #fff6;background:#fff2;border-radius:14px;padding:8px 14px}
+main{max-width:480px;margin:auto;padding:18px 14px 90px}
+.head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;justify-content:center;min-height:128px;color:#fff;text-decoration:none;border-radius:20px;padding:14px 18px;box-shadow:0 6px 16px #0002}
+.tile i{font-style:normal;font-size:2.4rem}.tile b{font-size:1.4rem}
+.num b{font-size:1.1rem;font-weight:900;white-space:nowrap}
+.tile[href="#personal"],.tile[href^="#n"]{background:linear-gradient(135deg,#07806a,#17a98a)}
+.tile[href="#merchant"],.tile[href^="#r"]{background:linear-gradient(135deg,#2563b4,#468ee8)}
+.tile[href="#agent"]{background:linear-gradient(135deg,#a65a12,#e59a32)}
+.tile[href="#full"]{background:linear-gradient(135deg,#6b45a8,#9d73d3)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.total{margin-top:14px;padding:18px;border-radius:22px;box-shadow:0 6px 16px #0001}.total b{display:block;font-size:2rem}
+.note{margin-top:14px;background:#fff8e6;border:1px solid #f0ddae;color:#6d4c0c;border-radius:14px;padding:12px;font-size:.9rem}
+input,button{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px}
+button{background:#07806a;color:#fff;font-weight:700}
+.two{display:flex;gap:8px}.out{background:#a8342a}
+.back{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:#17232e;color:#fff;text-align:center;padding:12px;border-radius:12px;font-weight:700;text-decoration:none}
+h2{font-size:1.25rem;margin-bottom:6px}
+</style></head><body>
+<header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong><small>নিজের লেনদেন ও লাভ-ক্ষতির হিসাব রাখুন</small></div><a href="#data">ডেটা</a></header>
+<main id="m"></main>
+<script type="module">
+const V="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+const {initializeApp}=await import(V+"app.js");
+const A=await import(V+"auth.js"),F=await import(V+"firestore.js");
+const app=initializeApp({apiKey:"AIzaSyAWb1-GUgw7zkcnAa61ai5ysa0G5gst_a8",authDomain:"ashugonjseba.firebaseapp.com",projectId:"ashugonjseba",appId:"1:720196994871:web:d902758ef3ef93ec6efcb2"});
+const auth=A.getAuth(app),db=F.getFirestore(app);
+const m=document.getElementById("m");
+const blank=()=>({agent:{bal:0,profit:0,log:[]},nums:[],shops:[]});
+let S=null,user,show=false,stop=null,err="";
+const tk=n=>"৳ "+n.toLocaleString("bn-BD");
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const fail=e=>alert("হয়নি: "+(e.code||e.message));
+const button=(x,fn,c)=>{const b=el("button",x,c);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){fail(e)}b.disabled=false};return b};
+const change=fn=>F.runTransaction(db,async t=>{const r=F.doc(db,"books",user.uid),d=await t.get(r),x=d.exists()?d.data():blank();fn(x);t.set(r,x)});
+const sum=l=>l.reduce((s,a)=>s+a.bal,0);
+function tile(href,icon,title,value,c){const a=el("a","","tile"+(c?" "+c:""));a.href=href;if(icon)a.append(el("i",icon));a.append(el("b",title),el("span",value));return a}
+function ledger(a,find){
+const amt=el("input"),pro=el("input");amt.type=pro.type="number";amt.inputMode=pro.inputMode="decimal";amt.placeholder="টাকার পরিমাণ";pro.placeholder="লাভ কত (ইচ্ছা হলে)";
+const save=sign=>{const n=Number(amt.value)||0,p=Number(pro.value)||0;if(n<0||p<0||!(n||p)){alert("সঠিক পরিমাণ লিখুন");return}
+const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
+return change(x=>{const t=find(x);if(!t)return;t.bal=Math.round((t.bal+sign*n)*100)/100;t.profit=Math.round((t.profit+p)*100)/100;
+t.log.unshift(date+" · "+(sign>0?"+ ":"− ")+tk(n)+(p?" · লাভ "+tk(p):""));t.log.length=Math.min(t.log.length,300)})};
+const two=el("div","","two");two.append(button("+ টাকা অ্যাড",()=>save(1)),button("− টাকা মাইনাস",()=>save(-1),"out"));
+m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · মোট লাভ: "+tk(a.profit),"row"),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
+function draw(){
+m.textContent="";
+if(user===undefined){m.textContent="লোড হচ্ছে…";return}
+if(!user){m.append(el("div","আপনার Gmail দিয়ে লগইন করুন। প্রত্যেকের হিসাব আলাদা থাকে।","row"),button("Gmail দিয়ে লগইন",()=>A.signInWithPopup(auth,new A.GoogleAuthProvider())));return}
+if(err||!S){m.append(el("div",err||"লোড হচ্ছে…","row"),button("লগআউট",()=>A.signOut(auth)));return}
+const h=location.hash.slice(1),g=el("div","","grid");
+const all=[["এজেন্ট",S.agent],...S.nums.map(n=>["পার্সোনাল "+n.name,n]),...S.shops.map(n=>["পেমেন্ট "+(n.biz||"")+" "+n.name,n])];
+const total=tk(all.reduce((s,a)=>s+a[1].bal,0));
+if(h==="agent")ledger(S.agent,x=>x.agent);
+else if(h==="personal"||h==="merchant"){
+const per=h==="personal",key=per?"nums":"shops",l=S[key];
+l.forEach((n,i)=>{const t=tile("#"+(per?"n":"r")+n.id,"",n.name,tk(n.bal),"num");if(n.biz)t.prepend(el("div",n.biz));t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));g.append(t)});
+const z=el("input"),v=el("input");z.placeholder="ব্যবসার নাম";v.type="tel";v.placeholder="নতুন নাম্বার";z.maxLength=40;v.maxLength=20;
+m.append(el("h2",(per?"পার্সোনাল: ":"পেমেন্ট: ")+tk(sum(l))),g,...(per?[]:[z]),v,button("+ নাম্বার অ্যাড করুন",()=>{const name=v.value.trim(),biz=per?"":z.value.trim();if(!name)return;
+return change(x=>x[key].push({id:Date.now().toString(36),name,biz,bal:0,profit:0,log:[]}))}))}
+else if(h[0]==="n"||h[0]==="r"){
+const key=h[0]==="n"?"nums":"shops",id=h.slice(1),a=S[key].find(n=>n.id===id),to=h[0]==="n"?"personal":"merchant";
+if(!a){location.hash=to;return}
+ledger(a,x=>x[key].find(n=>n.id===id));
+let sure=false;const d=button("🗑 এই নাম্বার কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x[key]=x[key].filter(n=>n.id!==id)});location.hash=to},"out");m.append(d)}
+else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...all.map(([n,a])=>el("div",n+": "+tk(a.bal)+" · লাভ "+tk(a.profit),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
+else if(h==="data")m.append(el("h2","ডেটা"),el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth)));
+else{const hd=el("div","","head");hd.append(el("h2","প্রধান মেনু"),el("span","আপনার হিসাব"));
+for(const [u,i,t,v] of [["#personal","👤","পার্সোনাল","হিসাব দেখুন →"],["#merchant","💳","পেমেন্ট","হিসাব দেখুন →"],["#agent","🏪","এজেন্ট","হিসাব দেখুন →"],["#full","📊","ড্যাশবোর্ড","সার্বিক রিপোর্ট →"]])g.append(tile(u,i,t,v));
+const c=el("div","","row total");c.append(el("span","সব বিভাগের মোট ব্যালেন্স"),el("b",show?total:"৳ ••••••"),el("span","মোট "+(S.nums.length+S.shops.length).toLocaleString("bn-BD")+"টি নম্বর"),button(show?"🙈 লুকান":"👁 দেখুন",()=>{show=!show;draw()}));
+m.append(hd,g,c,el("div","লেনদেন হাতে লিখে যোগ করতে হবে; বিকাশের সঙ্গে স্বয়ংক্রিয় সংযোগ নেই। পিন বা ওটিপি কখনো লিখবেন না।","note"));return}
+const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"?"#merchant":"#";m.append(back)}
+onhashchange=()=>{draw();scrollTo(0,0)};draw();
+A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;
+if(u)stop=F.onSnapshot(F.doc(db,"books",u.uid),d=>{S=d.exists()?d.data():blank();draw()},e=>{err="হিসাব খোলা যাচ্ছে না ("+e.code+")";draw()});draw()});
+</script></body></html>
