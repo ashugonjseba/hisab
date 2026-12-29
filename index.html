@@ -34,6 +34,14 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;padding:14px 
 .tile[href="#recharge"],.tile[href^="#c"]{background:linear-gradient(135deg,#b0245c,#e0528a)}
 .total{margin:0 0 12px;text-align:center}.tile.wide{margin-top:12px;min-height:90px;align-items:center}
 .tile[href="#bank"],.tile[href^="#k"]{background:linear-gradient(135deg,#27364a,#516a8c)}
+/* compact home so it fits one screen */
+header{padding:10px 14px}header strong{font-size:1.2rem}header a{padding:4px 12px}
+main{padding:8px 12px 10px}main:has(.back){padding-bottom:90px}
+.grid{gap:8px}.tile{min-height:13vh;padding:6px 10px;align-items:center;text-align:center;border-radius:16px}
+.tile i{font-size:1.7rem;line-height:1.2}.tile b{font-size:1.1rem}.tile span:empty{display:none}
+.tile.wide{flex-direction:row;gap:10px;min-height:7.5vh;margin-top:8px}
+.total{margin:0 0 8px;padding:8px 12px}.total b{font-size:1.6rem}.total button{width:auto;display:block;margin:2px auto 0;padding:4px 18px}
+main>button:first-child{margin-top:0;padding:7px}.small{margin:2px 0 6px}
 </style></head><body>
 <header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
