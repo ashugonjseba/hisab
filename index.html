@@ -33,6 +33,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;padding:14px 
 .limit{width:100%;margin-top:8px;text-align:center}.track{height:9px;border-radius:9px;background:#8886;overflow:hidden}.track div{height:100%;background:#ffc928}.limit small{font-size:.75rem}
 .tile[href="#recharge"],.tile[href^="#c"]{background:linear-gradient(135deg,#b0245c,#e0528a)}
 .total{margin:0 0 12px;text-align:center}.tile.wide{margin-top:12px;min-height:90px;align-items:center}
+.tile[href="#bank"],.tile[href^="#k"]{background:linear-gradient(135deg,#27364a,#516a8c)}
 </style></head><body>
 <header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
@@ -43,7 +44,7 @@ const A=await import(V+"auth.js"),F=await import(V+"firestore.js");
 const app=initializeApp({apiKey:"AIzaSyAWb1-GUgw7zkcnAa61ai5ysa0G5gst_a8",authDomain:"ashugonjseba.firebaseapp.com",projectId:"ashugonjseba",appId:"1:720196994871:web:d902758ef3ef93ec6efcb2"});
 const auth=A.getAuth(app),db=F.getFirestore(app);
 const m=document.getElementById("m");
-const blank=()=>({agent:{bal:0,profit:0,log:[]},nums:[],shops:[],recharge:[]});
+const blank=()=>({agent:{bal:0,profit:0,log:[]},nums:[],shops:[],recharge:[],cards:[]});
 let S=null,user,show=false,stop=null,err="";
 const tk=n=>"৳ "+n.toLocaleString("bn-BD");
 const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
@@ -51,8 +52,8 @@ const fail=e=>alert("হয়নি: "+(e.code||e.message));
 const button=(x,fn,c)=>{const b=el("button",x,c);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){fail(e)}b.disabled=false};return b};
 const KEY="hisab-guest";
 const local=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
-const change=async fn=>{if(!user){const x=local()||blank();x.recharge=x.recharge||[];fn(x);localStorage.setItem(KEY,JSON.stringify(x));S=x;draw();return}
-await F.runTransaction(db,async t=>{const r=F.doc(db,"books",user.uid),d=await t.get(r),x=d.exists()?d.data():blank();x.recharge=x.recharge||[];fn(x);t.set(r,x)})};
+const change=async fn=>{if(!user){const x=local()||blank();x.recharge=x.recharge||[];x.cards=x.cards||[];fn(x);localStorage.setItem(KEY,JSON.stringify(x));S=x;draw();return}
+await F.runTransaction(db,async t=>{const r=F.doc(db,"books",user.uid),d=await t.get(r),x=d.exists()?d.data():blank();x.recharge=x.recharge||[];x.cards=x.cards||[];fn(x);t.set(r,x)})};
 const login=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider());
 const backup=()=>[button("Gmail দিয়ে লগইন",login),el("small","Gmail দিয়ে লগইন করলে ডাটা ব্যাকআপ থাকবে।","small")];
 const sum=l=>l.reduce((s,a)=>s+a.bal,0);
@@ -82,19 +83,19 @@ function limit(a){const left=Math.max(0,LIMIT-used(a)),box=el("div","","limit"),
 fill.style.width=left/LIMIT*100+"%";track.append(fill);box.append(track,el("small","লিমিট বাকি "+tk(left)));return box}
 let timer;
 // recharge numbers: each entry replaces the balance, nothing is added or subtracted
-function recharge(a){const amt=el("input");amt.type="number";amt.inputMode="decimal";amt.placeholder="বর্তমান ব্যালেন্স লিখুন";
-m.append(el("h2",a.biz+" · "+a.name),el("div","ব্যালেন্স: "+tk(a.bal),"row"),amt,button("টাকা এন্ট্রি দিন",()=>{const n=Number(amt.value);if(amt.value===""||!(n>=0)){alert("সঠিক পরিমাণ লিখুন");return}
+function recharge(a,find=x=>x.recharge.find(r=>r.id===a.id),title=a.biz+" · "+a.name){const amt=el("input");amt.type="number";amt.inputMode="decimal";amt.placeholder="বর্তমান ব্যালেন্স লিখুন";
+m.append(el("h2",title),el("div","ব্যালেন্স: "+tk(a.bal),"row"),amt,button("টাকা এন্ট্রি দিন",()=>{const n=Number(amt.value);if(amt.value===""||!(n>=0)){alert("সঠিক পরিমাণ লিখুন");return}
 const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
-return change(x=>{const t=x.recharge.find(r=>r.id===a.id);if(!t)return;t.bal=n;t.log.unshift(date+" · "+tk(n));t.log.length=Math.min(t.log.length,300)})}),...a.log.map(t=>el("div",t.replace(/· [+−] /,"· "),"row")))}
+return change(x=>{const t=find(x);if(!t)return;t.bal=n;t.log.unshift(date+" · "+tk(n));t.log.length=Math.min(t.log.length,300)})}),...a.log.map(t=>el("div",t.replace(/· [+−] /,"· "),"row")))}
 function draw(){
 m.textContent="";
 if(user===undefined){m.textContent="লোড হচ্ছে…";return}
 if(!S||(user&&err)){m.append(el("div",err||"লোড হচ্ছে…","row"),...(user?[button("লগআউট",()=>A.signOut(auth))]:[]));return}
-S.recharge=S.recharge||[];
+S.recharge=S.recharge||[];S.cards=S.cards||[];
 const h=location.hash.slice(1),g=el("div","","grid");
 const all=[["এজেন্ট",S.agent],...S.nums.map(n=>["পার্সোনাল "+n.name,n]),...S.shops.map(n=>["পেমেন্ট "+(n.biz||"")+" "+n.name,n]),...S.recharge.map(n=>["রিচার্জ "+n.biz+" "+n.name,n])];
 const total=tk(all.reduce((s,a)=>s+a[1].bal,0));
-if(h==="agent")ledger(S.agent,x=>x.agent);
+if(h==="agent")recharge(S.agent,x=>x.agent,"এজেন্ট হিসাব");
 else if(h==="personal"||h==="merchant"){
 const per=h==="personal",key=per?"nums":"shops",l=S[key];
 l.map((n,i)=>[n,i]).sort((a,b)=>b[0].bal-a[0].bal).forEach(([n,i])=>{const t=tile("#"+(per?"n":"r")+n.id,"",n.name,tk(n.bal),"num");if(n.biz)t.prepend(el("div",n.biz));t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));if(per)t.append(limit(n));g.append(t)});
@@ -116,14 +117,25 @@ else if(h[0]==="c"){const a=S.recharge.find(n=>n.id===h.slice(1));
 if(!a){location.hash="recharge";return}
 recharge(a);
 let sure=false;const d=button("🗑 এই নাম্বার কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x.recharge=x.recharge.filter(n=>n.id!==a.id)});location.hash="recharge"},"out");m.append(d)}
-else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+(S.recharge.includes(a)?"":" · লাভ "+tk(a.profit)),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
+else if(h==="bank"){
+S.cards.forEach(n=>g.append(tile("#k"+n.id,"💳",n.name,tk(n.bal),"num")));
+const z=el("input");z.placeholder="কার্ডের নাম (যেমন DBBL)";z.maxLength=30;
+m.append(el("h2","ক্রেডিট কার্ড হিসাব"),g,z,button("+ কার্ড যোগ করুন",()=>{const name=z.value.trim();if(!name)return;
+if(name.replace(/[^0-9০-৯]/g,"").length>4){alert("কার্ড নম্বর লিখবেন না, শুধু নাম লিখুন");return}
+return change(x=>x.cards.push({id:Date.now().toString(36),name,bal:0,profit:0,log:[]}))}))}
+else if(h[0]==="k"){const a=S.cards.find(n=>n.id===h.slice(1));
+if(!a){location.hash="bank";return}
+recharge(a,x=>x.cards.find(n=>n.id===a.id),"ক্রেডিট কার্ড "+a.name);
+let sure=false;const d=button("🗑 এই কার্ড কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x.cards=x.cards.filter(n=>n.id!==a.id)});location.hash="bank"},"out");m.append(d)}
+else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+(S.recharge.includes(a)||a===S.agent?"":" · লাভ "+tk(a.profit)),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
 else if(h==="data")m.append(el("h2","ডেটা"),...(user?[el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth))]:backup()));
 else{const c=el("div","","row total");
-c.append(el("span","মোট ব্যালেন্স"),show?el("b",total):button("👁 দেখুন",()=>{show=true;clearTimeout(timer);timer=setTimeout(()=>{show=false;if(!location.hash.slice(1))draw()},15000);draw()}));
+c.append(el("span","মোট ব্যালেন্স"),show?el("b",total):button("👁 দেখুন",()=>{show=true;clearTimeout(timer);timer=setTimeout(()=>{show=false;if(!location.hash.slice(1))draw()},5000);draw()}));
 for(const [u,i,t] of [["#personal","👤","পার্সোনাল"],["#merchant","💳","পেমেন্ট"],["#agent","🏪","এজেন্ট"],["#recharge","📱","মোবাইল রিচার্জ"]])g.append(tile(u,i,t,""));
+const cards=tile("#bank","💳","ক্রেডিট কার্ড হিসাব","","wide");
 const dash=tile("#full","📊","ড্যাশবোর্ড","","wide");
-m.append(...(user?[]:backup()),c,g,dash);return}
-const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"&&h!=="recharge"?"#merchant":h[0]==="c"?"#recharge":"#";m.append(back)}
+m.append(...(user?[]:backup()),c,g,cards,dash);return}
+const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"&&h!=="recharge"?"#merchant":h[0]==="c"?"#recharge":h[0]==="k"?"#bank":"#";m.append(back)}
 onhashchange=()=>{draw();scrollTo(0,0)};draw();
 A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;
 if(!u){S=local()||blank();draw();return}
