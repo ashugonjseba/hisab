@@ -81,13 +81,18 @@ return a.log.reduce((s,t)=>{const [date,amt]=t.split(" · ");return date.include
 function limit(a){const left=Math.max(0,LIMIT-used(a)),box=el("div","","limit"),track=el("div","","track"),fill=el("div");
 fill.style.width=left/LIMIT*100+"%";track.append(fill);box.append(track,el("small","লিমিট বাকি "+tk(left)));return box}
 let timer;
+// recharge numbers: each entry replaces the balance, nothing is added or subtracted
+function recharge(a){const amt=el("input");amt.type="number";amt.inputMode="decimal";amt.placeholder="বর্তমান ব্যালেন্স লিখুন";
+m.append(el("h2",a.biz+" · "+a.name),el("div","ব্যালেন্স: "+tk(a.bal),"row"),amt,button("টাকা এন্ট্রি দিন",()=>{const n=Number(amt.value);if(amt.value===""||!(n>=0)){alert("সঠিক পরিমাণ লিখুন");return}
+const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
+return change(x=>{const t=x.recharge.find(r=>r.id===a.id);if(!t)return;t.bal=n;t.log.unshift(date+" · "+tk(n));t.log.length=Math.min(t.log.length,300)})}),...a.log.map(t=>el("div",t.replace(/· [+−] /,"· "),"row")))}
 function draw(){
 m.textContent="";
 if(user===undefined){m.textContent="লোড হচ্ছে…";return}
 if(!S||(user&&err)){m.append(el("div",err||"লোড হচ্ছে…","row"),...(user?[button("লগআউট",()=>A.signOut(auth))]:[]));return}
 S.recharge=S.recharge||[];
 const h=location.hash.slice(1),g=el("div","","grid");
-const all=[["এজেন্ট",S.agent],...S.nums.map(n=>["পার্সোনাল "+n.name,n]),...S.shops.map(n=>["পেমেন্ট "+(n.biz||"")+" "+n.name,n])];
+const all=[["এজেন্ট",S.agent],...S.nums.map(n=>["পার্সোনাল "+n.name,n]),...S.shops.map(n=>["পেমেন্ট "+(n.biz||"")+" "+n.name,n]),...S.recharge.map(n=>["রিচার্জ "+n.biz+" "+n.name,n])];
 const total=tk(all.reduce((s,a)=>s+a[1].bal,0));
 if(h==="agent")ledger(S.agent,x=>x.agent);
 else if(h==="personal"||h==="merchant"){
@@ -105,13 +110,13 @@ else if(h==="recharge"){
 S.recharge.forEach((n,i)=>{const t=tile("#c"+n.id,"",n.name,tk(n.bal),"num");t.prepend(el("div",n.biz));t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));g.append(t)});
 const z=el("input"),v=el("input"),dl=el("datalist");z.placeholder="নাম (রবি, বাংলালিংক...)";v.type="tel";v.placeholder="নতুন নাম্বার";z.maxLength=40;v.maxLength=20;dl.id="ops";z.setAttribute("list","ops");
 for(const o of ["রবি","সার্কেল","বাংলালিংক","গ্রামীণ","টেলিটক"]){const p=el("option");p.value=o;dl.append(p)}
-m.append(el("h2","মোবাইল রিচার্জ"),g,z,dl,v,button("+ নাম্বার অ্যাড করুন",()=>{const name=v.value.trim(),biz=z.value.trim();if(!name||!biz){alert("নাম ও নাম্বার লিখুন");return}
+m.append(el("h2","মোবাইল রিচার্জ: "+tk(sum(S.recharge))),g,z,dl,v,button("+ নাম্বার অ্যাড করুন",()=>{const name=v.value.trim(),biz=z.value.trim();if(!name||!biz){alert("নাম ও নাম্বার লিখুন");return}
 return change(x=>x.recharge.push({id:Date.now().toString(36),name,biz,bal:0,profit:0,log:[]}))}))}
 else if(h[0]==="c"){const a=S.recharge.find(n=>n.id===h.slice(1));
 if(!a){location.hash="recharge";return}
-ledger(a,x=>x.recharge.find(n=>n.id===a.id));
+recharge(a);
 let sure=false;const d=button("🗑 এই নাম্বার কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x.recharge=x.recharge.filter(n=>n.id!==a.id)});location.hash="recharge"},"out");m.append(d)}
-else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+" · লাভ "+tk(a.profit),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
+else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+(S.recharge.includes(a)?"":" · লাভ "+tk(a.profit)),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
 else if(h==="data")m.append(el("h2","ডেটা"),...(user?[el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth))]:backup()));
 else{const c=el("div","","row total");
 c.append(el("span","মোট ব্যালেন্স"),show?el("b",total):button("👁 দেখুন",()=>{show=true;clearTimeout(timer);timer=setTimeout(()=>{show=false;if(!location.hash.slice(1))draw()},15000);draw()}));
