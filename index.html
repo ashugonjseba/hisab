@@ -42,6 +42,13 @@ main{padding:8px 12px 10px}main:has(.back){padding-bottom:90px}
 .tile.wide{flex-direction:row;gap:10px;min-height:7.5vh;margin-top:8px}
 .total{margin:0 0 8px;padding:8px 12px}.total b{font-size:1.6rem}.total button{width:auto;display:block;margin:2px auto 0;padding:4px 18px}
 main>button:first-child{margin-top:0;padding:7px}.small{margin:2px 0 6px}
+/* home fills the whole screen */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+header{padding:16px 14px}header strong{font-size:1.5rem}
+main:not(:has(.back)){flex:1;width:100%;display:flex;flex-direction:column;padding:10px 12px 8px}
+main:not(:has(.back)) .grid{flex:1;grid-auto-rows:1fr}
+.tile i{font-size:4.2rem}.tile b{font-size:1.15rem}
+.tile.wide{min-height:12vh}.tile.wide i{font-size:2.8rem}
 </style></head><body>
 <header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
