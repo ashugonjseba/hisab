@@ -91,7 +91,7 @@ if(p){const k=iso(new Date());t.days=t.days||{};t.days[k]=Math.round(((t.days[k]
 if(sign<0){const dv=Math.round((usedToday(t)+n)*100)/100;t.dayOut={[iso(new Date())]:dv};const v=Math.round((used(t)+n)*100)/100;t.out={[month()]:v}}
 t.log.unshift(date+" · "+(sign>0?"+ ":"− ")+tk(n)+(p?" · লাভ "+tk(p):""));t.log.length=Math.min(t.log.length,300)})};
 const two=el("div","","two");two.append(button("+ টাকা অ্যাড",()=>save(1)),button("− টাকা মাইনাস",()=>save(-1),"out"));
-m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · মোট লাভ: "+tk(a.profit),"row"),...(S.nums.includes(a)?[limit(a)]:[]),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
+m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · আজকের লাভ: "+tk((a.days||{})[iso(new Date())]||0),"row"),...(S.nums.includes(a)?[limit(a)]:[]),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
 const iso=d=>d.toLocaleDateString("en-CA");
 function profits(list){const n=new Date(),w=new Date(n);w.setDate(n.getDate()-(n.getDay()+1)%7);
 return [["আজকের লাভ",iso(n)],["এই সপ্তাহের লাভ (শনিবার থেকে)",iso(w)],["এই মাসের লাভ (১ তারিখ থেকে)",iso(n).slice(0,8)+"01"]].map(([label,from])=>{
@@ -110,7 +110,7 @@ return a.log.reduce((s,t)=>{const [date,amt]=t.split(" · ");return date===today
 function limit(a){const left=Math.max(0,LIMIT-used(a)),box=el("div","","limit"),track=el("div","","track"),fill=el("div");
 fill.style.width=left/LIMIT*100+"%";track.append(fill);const dayLeft=Math.max(0,DAY_LIMIT-usedToday(a)),dt=el("div","","track day"),df=el("div");
 df.style.width=dayLeft/DAY_LIMIT*100+"%";dt.append(df);
-box.append(dt,el("small","আজকের বাকি "+tk(dayLeft)),track,el("small","মাসের বাকি "+tk(left)));return box}
+box.append(dt,el("small","আজকের লিমিট "+tk(dayLeft)),track,el("small","মাসিক লিমিট "+tk(left)));return box}
 let timer;
 // recharge numbers: each entry replaces the balance, nothing is added or subtracted
 function recharge(a,find=x=>x.recharge.find(r=>r.id===a.id),title=a.biz+" · "+a.name){const amt=el("input");amt.type="number";amt.inputMode="decimal";amt.placeholder="বর্তমান ব্যালেন্স লিখুন";
