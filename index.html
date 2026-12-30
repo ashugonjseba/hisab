@@ -56,6 +56,8 @@ main:not(:has(.back)){min-height:0;overflow-y:auto}
 main:not(:has(.back)) .grid{min-height:200px;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-rows:auto}
 .grid .tile{min-height:0;overflow:hidden}.tile i{font-size:min(4.2rem,8vh)}
 .tile.wide{min-height:10vh}
+.track.day{background:#fff;border:1px solid #0002;height:11px}.track.day div{background:#dc1f2e}.limit small{display:block;margin-bottom:4px}
+.tile[href^="#n"]{justify-content:flex-start;padding-top:8px}
 </style></head><body>
 <header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
@@ -86,7 +88,7 @@ const save=sign=>{const n=Number(amt.value)||0,p=Number(pro.value)||0;if(n<0||p<
 const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
 return change(x=>{const t=find(x);if(!t)return;t.bal=Math.round((t.bal+sign*n)*100)/100;t.profit=Math.round((t.profit+p)*100)/100;
 if(p){const k=iso(new Date());t.days=t.days||{};t.days[k]=Math.round(((t.days[k]||0)+p)*100)/100;Object.keys(t.days).sort().slice(0,-62).forEach(o=>delete t.days[o])}
-if(sign<0){const v=Math.round((used(t)+n)*100)/100;t.out={[month()]:v}}
+if(sign<0){const dv=Math.round((usedToday(t)+n)*100)/100;t.dayOut={[iso(new Date())]:dv};const v=Math.round((used(t)+n)*100)/100;t.out={[month()]:v}}
 t.log.unshift(date+" · "+(sign>0?"+ ":"− ")+tk(n)+(p?" · লাভ "+tk(p):""));t.log.length=Math.min(t.log.length,300)})};
 const two=el("div","","two");two.append(button("+ টাকা অ্যাড",()=>save(1)),button("− টাকা মাইনাস",()=>save(-1),"out"));
 m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · মোট লাভ: "+tk(a.profit),"row"),...(S.nums.includes(a)?[limit(a)]:[]),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
@@ -101,8 +103,14 @@ const en=t=>Number(t.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".in
 function used(a){const saved=(a.out||{})[month()];if(saved!==undefined)return saved;
 const n=new Date(),mo=n.toLocaleDateString("bn-BD",{month:"long"}),yr=n.toLocaleDateString("bn-BD",{year:"numeric"});
 return a.log.reduce((s,t)=>{const [date,amt]=t.split(" · ");return date.includes(mo)&&date.includes(yr)&&amt&&amt.startsWith("−")?s+en(amt.replace(/[^০-৯0-9.,]/g,"")):s},0)}
+const DAY_LIMIT=50000;
+function usedToday(a){const saved=(a.dayOut||{})[iso(new Date())];if(saved!==undefined)return saved;
+const today=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
+return a.log.reduce((s,t)=>{const [date,amt]=t.split(" · ");return date===today&&amt&&amt.startsWith("−")?s+en(amt.replace(/[^০-৯0-9.,]/g,"")):s},0)}
 function limit(a){const left=Math.max(0,LIMIT-used(a)),box=el("div","","limit"),track=el("div","","track"),fill=el("div");
-fill.style.width=left/LIMIT*100+"%";track.append(fill);box.append(track,el("small","লিমিট বাকি "+tk(left)));return box}
+fill.style.width=left/LIMIT*100+"%";track.append(fill);const dayLeft=Math.max(0,DAY_LIMIT-usedToday(a)),dt=el("div","","track day"),df=el("div");
+df.style.width=dayLeft/DAY_LIMIT*100+"%";dt.append(df);
+box.append(dt,el("small","আজকের বাকি "+tk(dayLeft)),track,el("small","মাসের বাকি "+tk(left)));return box}
 let timer;
 // recharge numbers: each entry replaces the balance, nothing is added or subtracted
 function recharge(a,find=x=>x.recharge.find(r=>r.id===a.id),title=a.biz+" · "+a.name){const amt=el("input");amt.type="number";amt.inputMode="decimal";amt.placeholder="বর্তমান ব্যালেন্স লিখুন";
@@ -120,7 +128,7 @@ const total=tk(all.reduce((s,a)=>s+a[1].bal,0));
 if(h==="agent")recharge(S.agent,x=>x.agent,"এজেন্ট হিসাব");
 else if(h==="personal"||h==="merchant"){
 const per=h==="personal",key=per?"nums":"shops",l=S[key];
-l.map((n,i)=>[n,i]).sort((a,b)=>b[0].bal-a[0].bal).forEach(([n,i])=>{const t=tile("#"+(per?"n":"r")+n.id,"",n.name,tk(n.bal),"num");if(n.biz)t.prepend(el("div",n.biz));t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));if(per)t.append(limit(n));g.append(t)});
+l.map((n,i)=>[n,i]).sort((a,b)=>b[0].bal-a[0].bal).forEach(([n,i])=>{const t=tile("#"+(per?"n":"r")+n.id,"",n.name,tk(n.bal),"num");if(n.biz)t.prepend(el("div",n.biz));if(per)t.append(limit(n));else t.prepend(el("small",(i+1).toLocaleString("bn-BD")+" নং"));g.append(t)});
 const z=el("input"),v=el("input");z.placeholder="ব্যবসার নাম";v.type="tel";v.placeholder="নতুন নাম্বার";z.maxLength=40;v.maxLength=20;
 m.append(el("h2",(per?"পার্সোনাল: ":"পেমেন্ট: ")+tk(sum(l))),g,...(per?[]:[z]),v,button("+ নাম্বার অ্যাড করুন",()=>{const name=v.value.trim(),biz=per?"":z.value.trim();if(!name)return;
 return change(x=>x[key].push({id:Date.now().toString(36),name,biz,bal:0,profit:0,log:[]}))}))}
