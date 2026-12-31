@@ -58,7 +58,11 @@ main:not(:has(.back)) .grid{min-height:200px;grid-template-rows:repeat(2,minmax(
 .tile.wide{min-height:10vh}
 .track.day{background:#fff;border:1px solid #0002;height:11px}.track.day div{background:#dc1f2e}.limit small{display:block;margin-bottom:4px}
 .tile[href^="#n"]{justify-content:flex-start;padding-top:8px}
-</style></head><body>
+.veil{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.pop{background:#fff;color:#17232e;border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:90%;overflow:auto}
+.pop ol{margin:6px 0 6px 22px}.pop h3{margin-top:8px;font-size:1.05rem}
+</style><script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.bip=e})</script>
+</head><body>
 <header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
 <script type="module">
@@ -167,8 +171,24 @@ const dash=tile("#full","📊","ড্যাশবোর্ড","","wide");
 m.append(...(user?[]:backup()),c,g,cards,dash);return}
 const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"&&h!=="recharge"?"#merchant":h[0]==="c"?"#recharge":h[0]==="k"?"#bank":"#";m.append(back)}
 onhashchange=()=>{draw();scrollTo(0,0)};draw();
+// first-open guide: once in the browser, once again in the installed app
+function welcome(){const app=matchMedia("(display-mode: standalone)").matches,key="hisab-intro-"+(app?"app":"web");
+try{if(localStorage.getItem(key))return}catch(e){}
+if(document.querySelector(".veil"))return;
+const veil=el("div","","veil"),box=el("div","","pop");veil.append(box);
+const close=()=>{try{localStorage.setItem(key,"1")}catch(e){}veil.remove()};
+box.append(el("h2","স্বাগতম!"));
+if(!app){const inApp=/FBAN|FBAV|Instagram|Messenger|Line\/|; wv\)/.test(navigator.userAgent);
+box.append(el("h3","১. Google Chrome দিয়ে খুলুন"),el("p",inApp?"আপনি অন্য অ্যাপের ভিতরে খুলেছেন। লিংক কপি করে Chrome-এ পেস্ট করুন।":"Messenger বা Facebook থেকে এলে লিংক কপি করে Chrome-এ খুলুন।"),
+button("লিংক কপি করুন",async()=>{await navigator.clipboard.writeText(location.origin+location.pathname);alert("লিংক কপি হয়েছে")}),
+el("h3","২. অ্যাপ ইনস্টল করুন"));
+const ol=el("ol");for(const t of ["Chrome-এর উপরে ডান কোণার ⋮ চাপুন","Add to Home screen চাপুন","Install চাপুন"])ol.append(el("li",t));box.append(ol);
+if(window.bip)box.append(button("এখনই ইনস্টল করুন",async()=>{window.bip.prompt();await window.bip.userChoice;window.bip=null}))}
+box.append(el("h3",app?"কীভাবে ব্যবহার করবেন?":"৩. কীভাবে ব্যবহার করবেন?"),el("p","Gmail দিয়ে লগইন করলে ডাটা ব্যাকআপ থাকবে। লগইন না করলে হিসাব শুধু এই ফোনে থাকবে।"),
+button("Gmail দিয়ে লগইন",async()=>{await login();close()}),button("লগইন ছাড়া ব্যবহার করুন",close));
+document.body.append(veil)}
 A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;
-if(!u){S=local()||blank();draw();return}
+if(!u){S=local()||blank();draw();welcome();return}
 const saved=local();
 if(saved)F.runTransaction(db,async t=>{const r=F.doc(db,"books",u.uid),d=await t.get(r);if(d.exists())return false;t.set(r,saved);return true}).then(ok=>{if(ok)localStorage.removeItem(KEY)}).catch(fail);
 stop=F.onSnapshot(F.doc(db,"books",u.uid),d=>{S=d.exists()?d.data():blank();draw()},e=>{err="হিসাব খোলা যাচ্ছে না ("+e.code+")";draw()});draw()});
