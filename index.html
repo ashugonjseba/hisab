@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>বিকাশ হিসাব ম্যানেজমেন্ট</title>
+<title>মোবাইল ব্যাংকিং হিসাব</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="hisab-192.png">
 <style>
 :root{box-sizing:border-box;color-scheme:light;--bg:#f1f6f8;--card:#fff;--line:#d5e0e5;--ink:#17232e;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -61,9 +61,11 @@ main:not(:has(.back)) .grid{min-height:200px;grid-template-rows:repeat(2,minmax(
 .veil{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
 .pop{background:#fff;color:#17232e;border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:90%;overflow:auto}
 .pop ol{margin:6px 0 6px 22px}.pop h3{margin-top:8px;font-size:1.05rem}
+.limit .track:not(.day){background:#fff;border:1px solid #0002;height:11px}
+.tile[href="#last"]{background:linear-gradient(135deg,#6b45a8,#9d73d3);margin:0 0 10px}
 </style><script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.bip=e})</script>
 </head><body>
-<header><div><strong>বিকাশ হিসাব ম্যানেজমেন্ট</strong></div><a href="#data">ডেটা</a></header>
+<header><div><strong>মোবাইল ব্যাংকিং হিসাব</strong></div><a href="#data">ডেটা</a></header>
 <main id="m"></main>
 <script type="module">
 const V="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
@@ -93,6 +95,7 @@ const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",yea
 return change(x=>{const t=find(x);if(!t)return;t.bal=Math.round((t.bal+sign*n)*100)/100;t.profit=Math.round((t.profit+p)*100)/100;
 if(p){const k=iso(new Date());t.days=t.days||{};t.days[k]=Math.round(((t.days[k]||0)+p)*100)/100;Object.keys(t.days).sort().slice(0,-62).forEach(o=>delete t.days[o])}
 if(sign<0){const dv=Math.round((usedToday(t)+n)*100)/100;t.dayOut={[iso(new Date())]:dv};const v=Math.round((used(t)+n)*100)/100;t.out={[month()]:v}}
+{const ym=month(),v=monthSum(t,ym);t.sum=t.sum||{};t.sum[ym]={in:r2(v.in+(sign>0?n:0)),out:r2(v.out+(sign<0?n:0)),profit:r2(v.profit+p)};Object.keys(t.sum).sort().slice(0,-3).forEach(k=>delete t.sum[k])}
 t.log.unshift(date+" · "+(sign>0?"+ ":"− ")+tk(n)+(p?" · লাভ "+tk(p):""));t.log.length=Math.min(t.log.length,300)})};
 const two=el("div","","two");two.append(button("+ টাকা অ্যাড",()=>save(1)),button("− টাকা মাইনাস",()=>save(-1),"out"));
 m.append(el("h2",a.biz?a.biz+" · "+a.name:a.name||"এজেন্ট হিসাব"),el("div","ব্যালেন্স: "+tk(a.bal)+" · আজকের লাভ: "+tk((a.days||{})[iso(new Date())]||0),"row"),...(S.nums.includes(a)?[limit(a)]:[]),amt,pro,two,...a.log.map(t=>el("div",t,"row")))}
@@ -121,6 +124,17 @@ function recharge(a,find=x=>x.recharge.find(r=>r.id===a.id),title=a.biz+" · "+a
 m.append(el("h2",title),el("div","ব্যালেন্স: "+tk(a.bal),"row"),amt,button("টাকা এন্ট্রি দিন",()=>{const n=Number(amt.value);if(amt.value===""||!(n>=0)){alert("সঠিক পরিমাণ লিখুন");return}
 const date=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
 return change(x=>{const t=find(x);if(!t)return;t.bal=n;t.log.unshift(date+" · "+tk(n));t.log.length=Math.min(t.log.length,300)})}),...a.log.map(t=>el("div",t.replace(/· [+−] /,"· "),"row")))}
+const r2=v=>Math.round(v*100)/100;
+// month totals: stored per month, or rebuilt from the entry list for months saved before this
+function monthSum(a,ym){if(a.sum&&a.sum[ym])return a.sum[ym];
+const d=new Date(ym+"-15T12:00:00"),mo=d.toLocaleDateString("bn-BD",{month:"long"}),yr=d.toLocaleDateString("bn-BD",{year:"numeric"});
+const num=t=>en((t||"").replace(/[^০-৯0-9.]/g,""));
+return a.log.reduce((s,t)=>{const [date,amt,pr]=t.split(" · ");if(date.includes(mo)&&date.includes(yr)&&amt){if(amt.startsWith("+"))s.in=r2(s.in+num(amt));if(amt.startsWith("−"))s.out=r2(s.out+num(amt));if(pr)s.profit=r2(s.profit+num(pr))}return s},{in:0,out:0,profit:0})}
+function lastMonth(all){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()-1,15),ym=iso(d).slice(0,7);
+const list=all.map(([name,a])=>[name,monthSum(a,ym)]).filter(([,v])=>v.in||v.out||v.profit);
+const line=(t,v)=>el("div",t+": অ্যাড "+tk(v.in)+" · মাইনাস "+tk(v.out)+" · লাভ "+tk(v.profit),"row");
+const total=list.reduce((s,[,v])=>({in:r2(s.in+v.in),out:r2(s.out+v.out),profit:r2(s.profit+v.profit)}),{in:0,out:0,profit:0});
+return [el("h2","গত মাসের হিসাব: "+d.toLocaleDateString("bn-BD",{month:"long",year:"numeric"})),line("সর্বমোট",total),...list.map(([t,v])=>line(t,v))]}
 function draw(){
 m.textContent="";
 if(user===undefined){m.textContent="লোড হচ্ছে…";return}
@@ -161,15 +175,16 @@ else if(h[0]==="k"){const a=S.cards.find(n=>n.id===h.slice(1));
 if(!a){location.hash="bank";return}
 recharge(a,x=>x.cards.find(n=>n.id===a.id),"ক্রেডিট কার্ড "+a.name);
 let sure=false;const d=button("🗑 এই কার্ড কেটে দিন",async()=>{if(!sure){sure=true;d.textContent="নিশ্চিত? আবার চাপুন";return}await change(x=>{x.cards=x.cards.filter(n=>n.id!==a.id)});location.hash="bank"},"out");m.append(d)}
-else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+(S.recharge.includes(a)||a===S.agent?"":" · লাভ "+tk(a.profit)),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
-else if(h==="data")m.append(el("h2","ডেটা"),...(user?[el("div","লগইন: "+user.email,"row"),button("লগআউট",()=>A.signOut(auth))]:backup()));
+else if(h==="last")m.append(...lastMonth(all));
+else if(h==="full")m.append(el("h2","সম্পূর্ণ হিসাব"),tile("#last","🗓️","গত মাসের হিসাব","","wide"),...profits(all),...[...all].sort((a,b)=>b[1].bal-a[1].bal).map(([n,a])=>el("div",n+": "+tk(a.bal)+(S.recharge.includes(a)||a===S.agent?"":" · লাভ "+tk(a.profit)),"row")),el("div","মোট ব্যালেন্স: "+total,"row"),el("div","মোট লাভ: "+tk(all.reduce((s,a)=>s+a[1].profit,0)),"row"));
+else if(h==="data")m.append(el("h2","ডেটা"),...(user?[el("div","লগইন: "+user.email,"row"),...(user.email==="alfaisal121@gmail.com"?[stats()]:[]),button("লগআউট",()=>A.signOut(auth))]:backup()));
 else{const c=el("div","","row total");
 c.append(el("span","মোট ব্যালেন্স"),show?el("b",total):button("👁 দেখুন",()=>{show=true;clearTimeout(timer);timer=setTimeout(()=>{show=false;if(!location.hash.slice(1))draw()},5000);draw()}));
 for(const [u,i,t] of [["#personal","👤","পার্সোনাল"],["#merchant","💳","পেমেন্ট"],["#agent","🏪","এজেন্ট"],["#recharge","📱","মোবাইল রিচার্জ"]])g.append(tile(u,i,t,""));
 const cards=tile("#bank","💳","ক্রেডিট কার্ড হিসাব","","wide");
 const dash=tile("#full","📊","ড্যাশবোর্ড","","wide");
 m.append(...(user?[]:backup()),c,g,cards,dash);return}
-const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"&&h!=="recharge"?"#merchant":h[0]==="c"?"#recharge":h[0]==="k"?"#bank":"#";m.append(back)}
+const back=el("a","‹ পিছনে","back");back.href=h[0]==="n"?"#personal":h[0]==="r"&&h!=="recharge"?"#merchant":h[0]==="c"?"#recharge":h[0]==="k"?"#bank":h==="last"?"#full":"#";m.append(back)}
 onhashchange=()=>{draw();scrollTo(0,0)};draw();
 // first-open guide: once in the browser, once again in the installed app
 function welcome(){const app=matchMedia("(display-mode: standalone)").matches,key="hisab-intro-"+(app?"app":"web");
@@ -177,7 +192,7 @@ try{if(localStorage.getItem(key))return}catch(e){}
 if(document.querySelector(".veil"))return;
 const veil=el("div","","veil"),box=el("div","","pop");veil.append(box);
 const close=()=>{try{localStorage.setItem(key,"1")}catch(e){}veil.remove()};
-box.append(el("h2","স্বাগতম!"));
+box.append(el("h2","স্বাগতম!"),el("small","কতজন ব্যবহার করছেন তা গোনার জন্য নাম ছাড়া শুধু একটি নম্বর ও তারিখ জমা হয়।"));
 if(!app){const inApp=/FBAN|FBAV|Instagram|Messenger|Line\/|; wv\)/.test(navigator.userAgent);
 box.append(el("h3","১. Google Chrome দিয়ে খুলুন"),el("p",inApp?"আপনি অন্য অ্যাপের ভিতরে খুলেছেন। লিংক কপি করে Chrome-এ পেস্ট করুন।":"Messenger বা Facebook থেকে এলে লিংক কপি করে Chrome-এ খুলুন।"),
 button("লিংক কপি করুন",async()=>{await navigator.clipboard.writeText(location.origin+location.pathname);alert("লিংক কপি হয়েছে")}),
@@ -187,7 +202,14 @@ if(window.bip)box.append(button("এখনই ইনস্টল করুন",a
 box.append(el("h3",app?"কীভাবে ব্যবহার করবেন?":"৩. কীভাবে ব্যবহার করবেন?"),el("p","Gmail দিয়ে লগইন করলে ডাটা ব্যাকআপ থাকবে। লগইন না করলে হিসাব শুধু এই ফোনে থাকবে।"),
 button("Gmail দিয়ে লগইন",async()=>{await login();close()}),button("লগইন ছাড়া ব্যবহার করুন",close));
 document.body.append(veil)}
-A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;
+// anonymous usage count: a random id, the date, and whether Gmail is used
+async function track(u){try{let id=localStorage.getItem("hisab-id");if(!id){id=crypto.randomUUID();localStorage.setItem("hisab-id",id)}
+const last=iso(new Date()),mark=last+!!u;if(localStorage.getItem("hisab-seen")===mark)return;
+await F.setDoc(F.doc(db,"installs",id),{last,login:!!u});localStorage.setItem("hisab-seen",mark)}catch(e){}}
+function stats(){const box=el("div","ব্যবহারকারী গোনা হচ্ছে…","row"),c=F.collection(db,"installs");
+Promise.all([c,F.query(c,F.where("last","==",iso(new Date()))),F.query(c,F.where("login","==",true))].map(q=>F.getCountFromServer(q))).then(r=>{const [all,today,signed]=r.map(x=>x.data().count.toLocaleString("bn-BD"));
+box.textContent="";box.append(el("div","মোট ফোন/ব্রাউজার: "+all),el("div","আজ খুলেছে: "+today),el("div","Gmail লগইন করা: "+signed))}).catch(e=>box.textContent="গোনা যাচ্ছে না ("+e.code+")");return box}
+A.onAuthStateChanged(auth,u=>{if(stop)stop();user=u;S=null;err="";show=false;track(u);
 if(!u){S=local()||blank();draw();welcome();return}
 const saved=local();
 if(saved)F.runTransaction(db,async t=>{const r=F.doc(db,"books",u.uid),d=await t.get(r);if(d.exists())return false;t.set(r,saved);return true}).then(ok=>{if(ok)localStorage.removeItem(KEY)}).catch(fail);
